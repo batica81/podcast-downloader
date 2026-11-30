@@ -1,0 +1,10 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: yarn dev
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - PORT=3090

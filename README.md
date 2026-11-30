@@ -67,6 +67,22 @@ Ensure you have the following installed:
    npm run dev
    ```
 
+### Run with Docker Compose
+
+1. Build and start the app:
+   ```sh
+   docker compose up --build
+   ```
+2. Open:
+   ```text
+   http://localhost:3090
+   ```
+
+The Compose setup uses `network_mode: host` (Linux), so:
+- the app runs on `localhost:3090`
+- `localhost:27017` from inside the container reaches MongoDB on the host
+- no MongoDB environment-variable override is needed
+
 ## Usage
 
 - Open `http://localhost:3000` in your browser.
