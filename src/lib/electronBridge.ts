@@ -1,6 +1,7 @@
 type DownloadPayload = {
   url: string;
   filename: string;
+  downloadId?: string;
 };
 
 type DownloadResult = {
@@ -30,6 +31,15 @@ export const openElectronAuthWindow = async (
 export const downloadEpisodeViaElectron = async (
   _payload: DownloadPayload,
 ): Promise<DownloadResult | null> => null;
+
+export const cancelElectronDownload = async (
+  _downloadId: string,
+): Promise<{ success: boolean } | null> => null;
+
+export const subscribeElectronDownloadProgress = (
+  _downloadId: string,
+  _callback: (received: number, total: number | null) => void,
+): (() => void) => () => {};
 
 export const remoteRequest = async (
   _payload: {

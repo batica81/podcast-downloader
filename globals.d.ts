@@ -7,12 +7,21 @@ declare global {
       downloadEpisode?: (payload: {
         url: string;
         filename: string;
+        downloadId?: string;
       }) => Promise<{
         success: boolean;
         path?: string;
         error?: string;
         aborted?: boolean;
       }>;
+      cancelDownload?: (downloadId: string) => Promise<{ success: boolean }>;
+      onDownloadProgress?: (
+        callback: (progress: {
+          downloadId: string;
+          received: number;
+          total: number | null;
+        }) => void,
+      ) => () => void;
       openAuthWindow?: (payload: {
         url: string;
         successOrigin?: string;

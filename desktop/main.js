@@ -4,6 +4,7 @@ const fs = require('fs');
 const net = require('net');
 const { fork } = require('child_process');
 const { pipeline } = require('stream/promises');
+const { Transform } = require('stream');
 
 const DEFAULT_START_URL = 'http://localhost:3000';
 const DEFAULT_REMOTE_API_BASE = 'https://podcasttomp3.com';
@@ -169,7 +170,37 @@ const ensureUniquePath = (dir, filename) => {
   return candidate;
 };
 
-const downloadEpisode = async (url, filename) => {
+const activeDownloads = new Map();
+
+const PROGRESS_INTERVAL_MS = 250;
+
+// Counts bytes as they stream to disk and reports at most ~4 times a second.
+const createProgressCounter = (total, report) => {
+  let received = 0;
+  let lastSent = 0;
+  return new Transform({
+    transform(chunk, _encoding, callback) {
+      received += chunk.length;
+      const now = Date.now();
+      if (now - lastSent >= PROGRESS_INTERVAL_MS) {
+        lastSent = now;
+        report(received, total);
+      }
+      callback(null, chunk);
+    },
+    flush(callback) {
+      report(received, total);
+      callback();
+    },
+  });
+};
+
+const downloadEpisode = async (url, filename, downloadId, sender) => {
+  const controller = new AbortController();
+  if (typeof downloadId === 'string' && downloadId) {
+    activeDownloads.set(downloadId, controller);
+  }
+  let targetPath;
   try {
     if (typeof url !== 'string' || typeof filename !== 'string') {
       throw new Error('Invalid download request.');
@@ -182,9 +213,9 @@ const downloadEpisode = async (url, filename) => {
 
     const downloadsDir = app.getPath('downloads');
     const safeName = sanitizeFilename(filename);
-    const targetPath = ensureUniquePath(downloadsDir, safeName);
+    targetPath = ensureUniquePath(downloadsDir, safeName);
 
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) {
       throw new Error(`Download failed (${response.status}).`);
     }
@@ -192,10 +223,31 @@ const downloadEpisode = async (url, filename) => {
       throw new Error('Download response had no body.');
     }
 
-    await pipeline(response.body, fs.createWriteStream(targetPath));
+    const lengthHeader = Number(response.headers.get('content-length'));
+    const total =
+      Number.isFinite(lengthHeader) && lengthHeader > 0 ? lengthHeader : null;
+    const report = (received, size) => {
+      if (!sender || sender.isDestroyed() || typeof downloadId !== 'string') {
+        return;
+      }
+      sender.send('download-progress', { downloadId, received, total: size });
+    };
+
+    await pipeline(
+      response.body,
+      createProgressCounter(total, report),
+      fs.createWriteStream(targetPath),
+      { signal: controller.signal },
+    );
     return { success: true, path: targetPath };
   } catch (error) {
+    if (controller.signal.aborted) {
+      if (targetPath) fs.promises.unlink(targetPath).catch(() => {});
+      return { success: false, aborted: true };
+    }
     return { success: false, error: toErrorMessage(error) };
+  } finally {
+    if (typeof downloadId === 'string') activeDownloads.delete(downloadId);
   }
 };
 
@@ -424,9 +476,21 @@ const fetchRemote = async (payload) =>
   });
 
 const registerIpcHandlers = () => {
-  ipcMain.handle('download-episode', async (_event, payload) => {
+  ipcMain.handle('download-episode', async (event, payload) => {
     if (!payload) return { success: false, error: 'Missing payload.' };
-    return downloadEpisode(payload.url, payload.filename);
+    return downloadEpisode(
+      payload.url,
+      payload.filename,
+      payload.downloadId,
+      event.sender,
+    );
+  });
+
+  ipcMain.handle('cancel-download', async (_event, downloadId) => {
+    const controller = activeDownloads.get(downloadId);
+    if (!controller) return { success: false };
+    controller.abort();
+    return { success: true };
   });
 
   ipcMain.handle('open-auth-window', async (_event, authUrl) => {

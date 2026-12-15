@@ -1,14 +1,17 @@
-import { geistSans, geistMono } from './fonts';
 import type { Metadata } from 'next';
 import { HowItWorks } from '@/components/howItWorks';
-import { UserReviews } from '@/components/userReviews';
+import { RecentlyOpened } from '@/components/recentlyOpened';
+import { TrendingPodcasts } from '@/components/trendingPodcasts';
 import { Support } from '@/components/support';
 import { FAQ } from '@/components/faq';
-import { Features } from '@/components/features';
 import { Hero } from '@/components/hero/hero';
-import { Reveal } from '@/components/reveal';
+import { FormatSection } from '@/components/home/formatSection';
+import { Guides } from '@/components/home/guides';
+import { FreeBand } from '@/components/home/freeBand';
 
 export const dynamic = 'force-static';
+// Trending podcasts refresh hourly.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'PodcastToMp3 - Download Podcasts as MP3',
@@ -56,27 +59,16 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   return (
-    <main
-      className={`flex flex-col gap-24 pb-16 ${geistSans.variable} ${geistMono.variable} antialiased w-dvw h-full items-center justify-center sm:justify-center text-center`}
-    >
-      <Reveal className="w-full" delayMs={0}>
-        <Hero />
-      </Reveal>
-      <Reveal className="w-full" delayMs={120}>
-        <UserReviews />
-      </Reveal>
-      <Reveal className="w-full" delayMs={180}>
-        <Features />
-      </Reveal>
-      <Reveal className="w-full" delayMs={240}>
-        <HowItWorks />
-      </Reveal>
-      <Reveal className="w-full" delayMs={300}>
-        <Support />
-      </Reveal>
-      <Reveal className="w-full" delayMs={360}>
-        <FAQ />
-      </Reveal>
+    <main className="flex w-full flex-col bg-surface text-ink">
+      <Hero />
+      <RecentlyOpened />
+      <TrendingPodcasts />
+      <HowItWorks />
+      <FreeBand />
+      <Support />
+      <FormatSection />
+      <Guides />
+      <FAQ />
     </main>
   );
 }

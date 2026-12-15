@@ -1,76 +1,66 @@
 'use client';
-import { FixedSizeList, type FixedSizeListProps } from 'react-window';
 import {
   Episode,
   EpisodeListItem,
   EpisodeSkeleton,
+  type ToggleSelected,
 } from '@/components/episodeList/episode';
+import { cn } from '@/lib/utils';
 
 type EpisodeListProps = {
   episodes: EpisodeListItem[];
+  podcastId: string;
   podcastName: string;
-  isLoading?: boolean;
+  podcastImage?: string;
+  selectedIds: ReadonlySet<number>;
+  newIds?: ReadonlySet<number>;
+  onToggleSelected: ToggleSelected;
+  /** A new page is loading: dim the current one. */
+  isFetching?: boolean;
 };
 
-// Row component to render each item in the list
-type RowProps<EpisodeListItem> = {
-  index: number; // The index of the item in the list.
-  style: React.CSSProperties; // The style object provided by react-window for positioning.
-  data: EpisodeListItem[]; // The array of items passed as `itemData` to the List.
-};
-
-export const EpisodeList = ({ episodes, podcastName }: EpisodeListProps) => {
-  const ITEM_SIZE = 176;
-  const numOfEps = episodes.length;
-  const VirtualList =
-    FixedSizeList as unknown as React.ComponentType<
-      FixedSizeListProps<EpisodeListItem[]>
-    >;
-
-  const Row = ({ index, style, data }: RowProps<EpisodeListItem>) => {
-    const { episode, updateDownloadState } = data[index];
-
-    const showBorder = index !== numOfEps - 1;
-
-    return (
+/** One page of episodes (the view pages, so every row is rendered). */
+export const EpisodeList = ({
+  episodes,
+  podcastId,
+  podcastName,
+  podcastImage,
+  selectedIds,
+  newIds,
+  onToggleSelected,
+  isFetching = false,
+}: EpisodeListProps) => (
+  <div
+    aria-busy={isFetching}
+    className={cn(
+      '-mx-4 overflow-hidden border-y border-line bg-surface transition-opacity sm:mx-0 sm:rounded-ds-lg sm:border',
+      isFetching && 'opacity-60',
+    )}
+  >
+    {episodes.map(({ episode }, index) => (
       <Episode
+        key={episode.id}
+        podcastId={podcastId}
         podcastName={podcastName}
+        podcastImage={podcastImage}
         episode={episode}
-        handleDownloadState={updateDownloadState}
-        style={style}
-        showBorder={showBorder}
+        showBorder={index !== episodes.length - 1}
+        selected={selectedIds.has(episode.id)}
+        isNew={newIds?.has(episode.id) ?? false}
+        onToggleSelected={onToggleSelected}
       />
-    );
-  };
-  return (
-    <div className="rounded-2xl border border-border/70 bg-muted/30 p-1 sm:p-2 shadow-sm overflow-hidden">
-      <VirtualList
-        height={Math.min(620, ITEM_SIZE * numOfEps)} // Total height of the container in pixels.
-        itemCount={numOfEps} // Total number of episodes.
-        itemSize={ITEM_SIZE} // Function returning height of each item.
-        width={'100%'} // Total width of the container in pixels.
-        itemData={episodes} // Pass episodes as data for the Row component.
-        style={{
-          overflowY: 'scroll', // Allow scrolling
-          scrollbarWidth: 'none', // Firefox specific to hide scrollbar
-          msOverflowStyle: 'none', // Internet Explorer/Edge specific to hide scrollbar
-        }}
-        key={numOfEps}
-        itemKey={(index, data) => data[index].episode.id}
-      >
-        {Row}
-      </VirtualList>
-    </div>
-  );
-};
+    ))}
+  </div>
+);
 
-export const EpisodeListSkeleton = () => {
-  const skeletones = Array.from({ length: 5 }).map((_, i) => (
-    <EpisodeSkeleton key={i} />
-  ));
-  return (
-    <div className="rounded-2xl border border-border/70 bg-muted/30 p-1 sm:p-2 shadow-sm">
-      {skeletones}
-    </div>
-  );
-};
+export const EpisodeListSkeleton = () => (
+  <div
+    className="-mx-4 overflow-hidden border-y border-line bg-surface sm:mx-0 sm:rounded-ds-lg sm:border"
+    aria-busy="true"
+    aria-label="Loading episodes"
+  >
+    {Array.from({ length: 6 }).map((_, i) => (
+      <EpisodeSkeleton key={i} />
+    ))}
+  </div>
+);

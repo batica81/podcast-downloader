@@ -1,4 +1,7 @@
+import { DownloadsDock } from '@/components/downloads/downloadsDock';
+import { MiniPlayer } from '@/components/miniPlayer';
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import '@/globals.css';
 import { QueryClientProvider } from '@/providers/QueryClientProvider';
 import { ThemeProvider } from '@/providers/themeProvider';
@@ -6,6 +9,8 @@ import { Header } from '@/components/header';
 import { SyncUserWrapper } from '@/components/syncUserWrapper';
 import { faqItems } from '@/components/faq';
 import { SessionProvider } from '@/lib/authClient';
+import { SiteFooter } from '@/components/siteFooter';
+import { geistMono, geistSans } from './fonts';
 
 
 export const metadata: Metadata = {
@@ -21,6 +26,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      className={`${geistSans.variable} ${geistMono.variable}`}
       suppressHydrationWarning // officially recommended by next-themes...
     >
       <head>
@@ -69,26 +75,25 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body>
+      <body className="min-h-dvh bg-surface font-sans text-ink antialiased">
         <SessionProvider>
-          <Header />
           <ThemeProvider
             attribute="class" // Ensures theme is applied using a class
-            defaultTheme="dark" // Default theme used during SSR
+            defaultTheme="system"
             enableSystem={true} // Optional: Enables system preference detection
             disableTransitionOnChange // Optional: Prevents transition effects during hydration
           >
             <QueryClientProvider>
+              <Header />
               <SyncUserWrapper>{children}</SyncUserWrapper>
             </QueryClientProvider>
-            <footer className="py-6 text-center text-xs text-muted-foreground">
-              Personal use only.
-              <br />
-              Please respect podcast host terms.
-              <br />
-              <br />
-              Consider supporting the podcast creators.
-            </footer>
+            <Suspense fallback={null}>
+              <DownloadsDock />
+            </Suspense>
+            <MiniPlayer />
+            <SiteFooter />
+            {/* Room for the fixed mini-player so it never covers the footer. */}
+            <div aria-hidden="true" style={{ height: 'var(--mini-player-height, 0px)' }} />
           </ThemeProvider>
         </SessionProvider>
       </body>

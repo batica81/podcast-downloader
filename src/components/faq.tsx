@@ -1,10 +1,4 @@
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
-import { Container } from '@/components/container';
+import { FaqAccordion } from '@/components/home/faqAccordion';
 
 export const faqItems = [
   {
@@ -30,12 +24,12 @@ export const faqItems = [
   {
     question: 'Do I need to install any software?',
     answer:
-      'No software installation is required. Everything is web-based, so you can download podcasts directly from your browser.',
+      'No. Everything works in your browser. There is also an optional desktop app that makes big bulk downloads faster and more reliable.',
   },
   {
     question: 'Can I download Spotify podcasts?',
     answer:
-      'Yes. If the podcast is publicly available, you can find it here and download episodes as MP3 files.',
+      'Yes, if the show is also published outside Spotify, which most are. Search for it by name or paste its Spotify link, and download episodes as MP3 files. Spotify-only shows (Spotify Originals and exclusives) have no public feed, so they can\'t be downloaded.',
   },
   {
     question: 'Can I download Apple Podcasts to MP3?',
@@ -49,7 +43,7 @@ export const faqItems = [
   {
     question: 'What formats do you support?',
     answer:
-      'We support MP3 format, compatible with most devices and media players.',
+      "You get the publisher's original file with no re-encoding, so there's no loss in quality. That's almost always MP3, which plays on nearly every device and media player.",
   },
   {
     question: 'Do you host podcast files on your servers?',
@@ -60,25 +54,17 @@ export const faqItems = [
 
 export function FAQ() {
   return (
-    <section className="w-full">
-      <Container className="mx-auto max-w-3xl space-y-8">
-        <div className="text-center">
-          <h2 className="text-3xl font-bold tracking-tighter">
-            Frequently Asked Questions
-          </h2>
-        </div>
-
-        <Accordion type="single" collapsible className="w-full">
-          {faqItems.map((item, index) => (
-            <AccordionItem key={index} value={`item-${index + 1}`}>
-              <AccordionTrigger>{item.question}</AccordionTrigger>
-              <AccordionContent className="text-left">
-                {item.answer}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </Container>
+    <section
+      aria-labelledby="faq-heading"
+      className="mx-auto w-full max-w-[820px] px-6 pb-24 pt-16 text-left"
+    >
+      <h2
+        id="faq-heading"
+        className="mb-6 text-[28px] font-bold tracking-[-0.02em] text-ink"
+      >
+        Frequently asked questions
+      </h2>
+      <FaqAccordion items={faqItems} />
     </section>
   );
 }
