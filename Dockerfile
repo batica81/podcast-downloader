@@ -1,8 +1,9 @@
-FROM node:24-alpine
+FROM node:26-alpine
 
 WORKDIR /app
 
-RUN corepack enable
+RUN apk add yarn
+#RUN corepack enable
 
 COPY package.json yarn.lock ./
 RUN yarn install --frozen-lockfile
